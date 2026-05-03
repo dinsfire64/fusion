@@ -64,7 +64,7 @@ void create_exchange(void)
 
     // take the first pressed sensor as gospel.
     // in rhythm games time pressed is more important than time released.
-    // input coming in is active high, so logic AND together.
+    // input coming in is active low, so logic AND together.
     current_button_state.raw &= all_states[current_sensor_num].raw;
 
     if (current_sensor_num >= (PIUIO_NUM_SENSORS - 1))
@@ -160,7 +160,7 @@ void init_io(bool en_autopoll)
     // init states
     preform_poll = false;
 
-    // inputs are active high on this system.
+    // inputs are active low on this system.
     current_button_state.raw = UINT32_MAX;
 
     for (int i = 0; i < PIUIO_NUM_SENSORS; i++)

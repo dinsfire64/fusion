@@ -165,7 +165,7 @@ void init_io(bool en_autopoll)
 
     for (int i = 0; i < PIUIO_NUM_SENSORS; i++)
     {
-        all_states[PIUIO_NUM_SENSORS].raw = UINT32_MAX;
+        all_states[i].raw = UINT32_MAX;
     }
 
     current_sensor_num = 0;

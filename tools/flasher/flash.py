@@ -162,6 +162,10 @@ if __name__ == "__main__":
 
     if args.id:
         find_device()
+
+        if not first_dev:
+            print("No compatible device found.")
+            
         sys.exit(0)
 
     if not args.file:

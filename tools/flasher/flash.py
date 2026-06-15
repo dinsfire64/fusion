@@ -143,7 +143,28 @@ def main(file_to_flash):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='fusion flasher')
-    parser.add_argument("file", type=str, help='file to flash to hardware')
+    
+    parser.add_argument(
+        "file",
+        nargs='?',
+        type=str,
+        help='file to flash to hardware'
+    )
+
+    parser.add_argument(
+        "-i",
+        "--id",
+        action="store_true",
+        help="identify attached compatible devices"
+    )
+
     args = parser.parse_args()
+
+    if args.id:
+        find_device()
+        sys.exit(0)
+
+    if not args.file:
+        parser.error("file is required unless --id is specified")
 
     main(args.file)

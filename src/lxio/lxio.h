@@ -5,6 +5,9 @@
 #include <string.h>
 #include <stdbool.h>
 
+// turn on to enable high speed (unneeded in this application)
+#define LXIO_USE_USBHS false
+
 #define LXIO_VID 0x0D2F
 #define LXIO_PID_V1 0x1020
 #define LXIO_PID_V2 0x1040

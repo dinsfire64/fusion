@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include "piuio.h"
 
+#include <fx2regs.h>
+
 // TODO: Figure out why this math "makes sense"
 #define TIMER0_COUNT (65536 - (48000000 / (24 * 500)))
 #define TIMER1_COUNT (65536 - (48000000 / (24 * 1000)))
@@ -15,6 +17,9 @@
 
 // the original firmware delayed for ~7us
 #define DELAY_INPUT_4C 18
+
+// used for toggling the usbhs chirp.
+_IOR(0xE6FB) CT1;
 
 void init_io(bool en_autopoll);
 

@@ -1,32 +1,37 @@
-#include <fx2regs.h>
 #include <fx2debug.h>
 #include <fx2ints.h>
-#include <fx2usb.h>
 #include <fx2lib.h>
+#include <fx2regs.h>
+#include <fx2usb.h>
 #include <fx2usbmassstor.h>
 
-#include <stdio.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "hid.h"
 #include "io.h"
-#include "piuio.h"
 #include "lxio.h"
-
-volatile bool pending_ep1_in;
+#include "piuio.h"
 
 usb_desc_device_c usb_device = {
     .bLength = sizeof(struct usb_desc_device),
     .bDescriptorType = USB_DESC_DEVICE,
+#if (LXIO_USE_USBHS)
+    // when using usbhs, you want to set the bcd value to 2.00
+    // but most usb phy's will look for the high speed chirp anyway.
+    // we are doing both here to enable/disable.
+    .bcdUSB = 0x0200,
+#else
     .bcdUSB = 0x0110,
+#endif
     .bDeviceClass = USB_DEV_CLASS_PER_INTERFACE,
     .bDeviceSubClass = USB_DEV_SUBCLASS_PER_INTERFACE,
     .bDeviceProtocol = USB_DEV_PROTOCOL_PER_INTERFACE,
     .bMaxPacketSize0 = 64,
     .idVendor = LXIO_VID,
     .idProduct = LXIO_PID_V1,
-    .bcdDevice = 0x0001,
+    .bcdDevice = 0x0002,
     .iManufacturer = 1,
     .iProduct = 2,
     .iSerialNumber = 0,
@@ -133,7 +138,6 @@ void handle_usb_setup(__xdata struct usb_req_setup *req)
 
 void isr_IBN(void) __interrupt
 {
-    pending_ep1_in = true;
     CLEAR_USB_IRQ();
     NAKIRQ = _IBN;
     IBNIRQ = _IBNI_EP1;
@@ -188,8 +192,23 @@ int main(void)
     // Enable interrupts
     EA = 1;
 
-    // true will reenumerate on boot.
-    usb_init(true);
+    // false because we are going to add a long disconnect right after.
+    usb_init(false);
+
+    // disconnect, wait 2s,
+    // if desired, disable USB HS
+    // then allow reconnect.
+    USBCS |= _DISCON;
+
+    delay_ms(2000);
+
+#if !(LXIO_USE_USBHS)
+    // if we are not using the high speed
+    // then disable the high speed handshake chirp.
+    CT1 |= 0x02;
+#endif
+
+    USBCS &= ~_DISCON;
 
     uint16_t data_in_length = 0;
     bool have_lights = false;
@@ -219,7 +238,7 @@ int main(void)
         }
 
         // data flowing out of device.
-        if (pending_ep1_in && (have_lights || DEBUG_GENERIC_HID))
+        if (!(EP1INCS && _BUSY) && (have_lights || DEBUG_GENERIC_HID))
         {
             lxio_genreport();
 
@@ -232,8 +251,6 @@ int main(void)
 #endif
 
             EP1INBC = HID_LXIO_EPSIZE;
-
-            pending_ep1_in = false;
         }
     }
 }

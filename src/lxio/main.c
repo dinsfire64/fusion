@@ -17,14 +17,7 @@
 usb_desc_device_c usb_device = {
     .bLength = sizeof(struct usb_desc_device),
     .bDescriptorType = USB_DESC_DEVICE,
-#if (LXIO_USE_USBHS)
-    // when using usbhs, you want to set the bcd value to 2.00
-    // but most usb phy's will look for the high speed chirp anyway.
-    // we are doing both here to enable/disable.
-    .bcdUSB = 0x0200,
-#else
-    .bcdUSB = 0x0110,
-#endif
+    .bcdUSB = LXIO_USB_VERSION,
     .bDeviceClass = USB_DEV_CLASS_PER_INTERFACE,
     .bDeviceSubClass = USB_DEV_SUBCLASS_PER_INTERFACE,
     .bDeviceProtocol = USB_DEV_PROTOCOL_PER_INTERFACE,

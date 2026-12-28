@@ -14,7 +14,7 @@
 #define ENDPOINT(addr, attributes, size, interval) 7, 5, addr, attributes, LE16(size), interval
 
 static const __code uint8_t piuio_device[] = {DEVICE(0x0200, 0x0547, 0x1002, 0)};
-static const __code uint8_t lxio_device[] = {DEVICE(0x0110, 0x0d2f, 0x1020, 2)};
+static const __code uint8_t lxio_device[] = {DEVICE(LXIO_USB_VERSION, 0x0d2f, 0x1020, 2)};
 static const __code uint8_t gamepad_device[] = {DEVICE(0x0110, 0x0547, 0x1337, 1)};
 static const __code uint8_t keyboard_device[] = {DEVICE(0x0110, 0x0547, 0x4b1d, 1)};
 

@@ -309,7 +309,7 @@ static void configure_mode(void)
     NAKIE = _IBN;
     usb_config_value = 0;
     usb_remote_wakeup = false;
-    if (mode == MODE_LXIO)
+    if (mode == MODE_LXIO && !LXIO_USE_USBHS)
     {
         CT1 |= 0x02;
     }

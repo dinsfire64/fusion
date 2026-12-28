@@ -5,8 +5,21 @@
 #include <stdint.h>
 #include <string.h>
 
-// turn on to enable high speed (unneeded in this application)
-#define LXIO_USE_USBHS false
+// toggle this to use high speed
+// In most applications I would keep it on,
+// but if it causes trouble I'd turn it to full speed only.
+#ifndef LXIO_USE_USBHS
+#define LXIO_USE_USBHS true
+#endif
+
+// when using usbhs, you want to set the bcd value to 2.00
+// but most usb phy's will look for the high speed chirp anyway.
+// we are doing both here to enable/disable.
+#if LXIO_USE_USBHS
+#define LXIO_USB_VERSION 0x0200
+#else
+#define LXIO_USB_VERSION 0x0110
+#endif
 
 #define LXIO_VID 0x0D2F
 #define LXIO_PID_V1 0x1020

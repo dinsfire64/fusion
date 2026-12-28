@@ -211,7 +211,7 @@ int main(void)
     USBCS &= ~_DISCON;
 
     uint16_t data_in_length = 0;
-    bool have_lights = false;
+    bool response_due = false;
 
     lxio_init();
 
@@ -229,16 +229,15 @@ int main(void)
                 memcpy(&lxio_fromgame.raw_buff[0], EP2FIFOBUF, data_in_length);
                 lxio_parsereport();
 
-                // real lxio doesn't output input without the lights
-                // so match that.
-                have_lights = true;
+                // gate the buttons for a light press.
+                response_due = true;
             }
 
             EP2BCL = 0;
         }
 
         // data flowing out of device.
-        if (!(EP1INCS && _BUSY) && (have_lights || DEBUG_GENERIC_HID))
+        if (!(EP1INCS && _BUSY) && (response_due || DEBUG_GENERIC_HID))
         {
             lxio_genreport();
 
@@ -251,6 +250,9 @@ int main(void)
 #endif
 
             EP1INBC = HID_LXIO_EPSIZE;
+
+            // wait for the next lighting message before outputing inputs again
+            response_due = false;
         }
     }
 }

@@ -1,12 +1,12 @@
-#include <fx2regs.h>
 #include <fx2debug.h>
 #include <fx2ints.h>
-#include <fx2usb.h>
 #include <fx2lib.h>
+#include <fx2regs.h>
+#include <fx2usb.h>
 #include <fx2usbmassstor.h>
 
-#include <stdio.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "io.h"
@@ -28,12 +28,12 @@ static volatile __bit pending_setup;
 
 // helper function not in the library yet, PR #18 against libfx2.
 // https://github.com/whitequark/libfx2/pull/18
-#define SETUP_EP0_OUT_BUF()   \
-    do                        \
-    {                         \
-        SUDPTRCTL = _SDPAUTO; \
-        EP0BCH = 0;           \
-        EP0BCL = 0;           \
+#define SETUP_EP0_OUT_BUF()                                                                                            \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        SUDPTRCTL = _SDPAUTO;                                                                                          \
+        EP0BCH = 0;                                                                                                    \
+        EP0BCL = 0;                                                                                                    \
     } while (0)
 
 usb_desc_device_c usb_device = {
@@ -127,9 +127,7 @@ bool handle_piuio_msg(void)
     // check for "magic byte" of PIUIO_MSG_REQ
     // original only responds/uses length of 8, but only 4 is used
     // allow anywhere between 4-8 to be polled, and we will respond with that length.
-    if (req->bRequest == PIUIO_MSG_REQ &&
-        req->wLength >= 4 &&
-        req->wLength <= PIUIO_MSG_SIZE)
+    if (req->bRequest == PIUIO_MSG_REQ && req->wLength >= 4 && req->wLength <= PIUIO_MSG_SIZE)
     {
         if ((req->bmRequestType & USB_DIR_MASK) == USB_DIR_OUT)
         {
@@ -254,7 +252,7 @@ int main(void)
     EA = 0;
 
     // sets up all of our pins and timer.
-    init_io(autopoll);
+    init_io(autopoll, true);
 
     // Enable interrupts
     EA = 1;

@@ -187,7 +187,7 @@ int main(void)
 
     // sets up all of our pins and timer.
     // we have to autopoll in lxio mode
-    init_io(true);
+    init_io(true, true);
 
     // Enable interrupts
     EA = 1;

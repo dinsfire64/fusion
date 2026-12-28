@@ -2,6 +2,7 @@
 #include "hid.h"
 #include "keyboard.h"
 #include "lxio.h"
+#include "mode.h"
 #include <fx2usb.h>
 #include <string.h>
 
@@ -70,7 +71,9 @@ static void send_code(const __code uint8_t *source, uint8_t length)
     __xdata uint8_t *buffer = reply_data();
     uint8_t i;
     for (i = 0; i < length; i++)
+    {
         buffer[i] = source[i];
+    }
     SETUP_EP0_IN_DATA(buffer, length);
 }
 
@@ -92,25 +95,41 @@ void multi_get_descriptor(uint8_t mode, enum usb_descriptor type, uint8_t index)
 {
     if (type == USB_DESC_DEVICE && index == 0)
     {
-        if (mode == 0)
+        if (mode == MODE_PIUIO)
+        {
             send_code(piuio_device, sizeof(piuio_device));
-        else if (mode == 1)
+        }
+        else if (mode == MODE_LXIO)
+        {
             send_code(lxio_device, sizeof(lxio_device));
-        else if (mode == 2)
+        }
+        else if (mode == MODE_GAMEPAD)
+        {
             send_code(gamepad_device, sizeof(gamepad_device));
+        }
         else
+        {
             send_code(keyboard_device, sizeof(keyboard_device));
+        }
     }
     else if (type == USB_DESC_CONFIGURATION && index == 0)
     {
-        if (mode == 0)
+        if (mode == MODE_PIUIO)
+        {
             send_code(piuio_config, sizeof(piuio_config));
-        else if (mode == 1)
+        }
+        else if (mode == MODE_LXIO)
+        {
             send_code(lxio_config, sizeof(lxio_config));
-        else if (mode == 2)
+        }
+        else if (mode == MODE_GAMEPAD)
+        {
             send_code(gamepad_config, sizeof(gamepad_config));
+        }
         else
+        {
             send_code(keyboard_config, sizeof(keyboard_config));
+        }
     }
     else if (type == USB_DESC_STRING)
     {
@@ -124,47 +143,77 @@ void multi_get_descriptor(uint8_t mode, enum usb_descriptor type, uint8_t index)
             SETUP_EP0_IN_DATA(buffer, 4);
         }
         else if (index == 1)
+        {
             send_string(manufacturer);
+        }
         else if (index == 2)
         {
-            if (mode == 0)
+            if (mode == MODE_PIUIO)
+            {
                 send_string(product_piuio);
-            else if (mode == 1)
+            }
+            else if (mode == MODE_LXIO)
+            {
                 send_string(product_lxio);
-            else if (mode == 2)
+            }
+            else if (mode == MODE_GAMEPAD)
+            {
                 send_string(product_gamepad);
+            }
             else
+            {
                 send_string(product_keyboard);
+            }
         }
-        else if (mode == 2 && index >= 4 && index < 4 + TOTAL_LIGHTS)
+        else if (mode == MODE_GAMEPAD && index >= 4 && index < 4 + TOTAL_LIGHTS)
+        {
             send_string(light_names[index - 4]);
+        }
         else
+        {
             STALL_EP0();
+        }
     }
     else
+    {
         STALL_EP0();
+    }
 }
 
 void multi_get_hid_descriptor(uint8_t mode, uint8_t type)
 {
     if (type == HID_TYPE_HID_REPORT)
     {
-        if (mode == 1)
+        if (mode == MODE_LXIO)
+        {
             send_code(HID_LXIO_Report, sizeof(HID_LXIO_Report));
-        else if (mode == 2)
+        }
+        else if (mode == MODE_GAMEPAD)
+        {
             send_code(HID_Gamepad_Report, sizeof(HID_Gamepad_Report));
+        }
         else
+        {
             send_code(HID_Keyboard_Report, sizeof(HID_Keyboard_Report));
+        }
     }
     else if (type == HID_TYPE_HID)
     {
-        if (mode == 1)
+        if (mode == MODE_LXIO)
+        {
             send_code(lxio_hid, sizeof(lxio_hid));
-        else if (mode == 2)
+        }
+        else if (mode == MODE_GAMEPAD)
+        {
             send_code(gamepad_hid, sizeof(gamepad_hid));
+        }
         else
+        {
             send_code(keyboard_hid, sizeof(keyboard_hid));
+        }
     }
     else
+    {
         STALL_EP0();
+    }
 }

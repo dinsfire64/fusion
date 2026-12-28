@@ -1,9 +1,9 @@
 #include "io.h"
 
-#include <fx2regs.h>
 #include <fx2debug.h>
-#include <stdio.h>
 #include <fx2ints.h>
+#include <fx2regs.h>
+#include <stdio.h>
 #include <string.h>
 
 piuio_input_state_t volatile current_button_state;
@@ -13,11 +13,9 @@ piuio_output_state_t volatile current_game_lamp_state;
 
 piuio_input_state_t volatile all_states[PIUIO_NUM_SENSORS];
 uint8_t current_sensor_num = 0;
-#ifdef FUSION_MULTI
-volatile uint16_t io_half_ms_ticks = 0;
-#endif
+volatile uint16_t io_2ms_ticks = 0;
 
-static volatile bool preform_poll = false;
+static volatile bool perform_poll = false;
 bool autopoll_enabled = false;
 bool got_lights_from_game = false;
 
@@ -31,14 +29,12 @@ void set_sensor_mux(void)
 void set_reactive_lights(void)
 {
     // Input bits 0..4 map directly to lamp bits 2..6; inputs are active low.
-    current_lamp_state.p1_lamps.raw =
-        (current_lamp_state.p1_lamps.raw & 0x83) |
-        ((~current_button_state.player1.raw & 0x1f) << 2) |
-        (current_game_lamp_state.p1_lamps.raw & 0x7c);
-    current_lamp_state.p2_lamps.raw =
-        (current_lamp_state.p2_lamps.raw & 0x83) |
-        ((~current_button_state.player2.raw & 0x1f) << 2) |
-        (current_game_lamp_state.p2_lamps.raw & 0x7c);
+    current_lamp_state.p1_lamps.raw = (current_lamp_state.p1_lamps.raw & 0x83) |
+                                      ((~current_button_state.player1.raw & 0x1f) << 2) |
+                                      (current_game_lamp_state.p1_lamps.raw & 0x7c);
+    current_lamp_state.p2_lamps.raw = (current_lamp_state.p2_lamps.raw & 0x83) |
+                                      ((~current_button_state.player2.raw & 0x1f) << 2) |
+                                      (current_game_lamp_state.p2_lamps.raw & 0x7c);
 }
 
 void create_exchange(void)
@@ -90,9 +86,7 @@ void create_exchange(void)
 // timer used to keep the reset circuitry high for the latching outputs.
 void isr_TF0(void) __interrupt(_INT_TF0)
 {
-#ifdef FUSION_MULTI
-    io_half_ms_ticks++;
-#endif
+    io_2ms_ticks++;
     // toggle the reset line for the output latches.
     PD7 = !PD7;
 
@@ -106,7 +100,7 @@ void isr_TF0(void) __interrupt(_INT_TF0)
 // timer used to kick off a sensor polling event.
 void isr_TF1(void) __interrupt(_INT_TF1)
 {
-    preform_poll = true;
+    perform_poll = true;
 
     // set the timer to fire again.
     TR1 = 0;
@@ -115,7 +109,7 @@ void isr_TF1(void) __interrupt(_INT_TF1)
     TR1 = 1;
 }
 
-void init_io(bool en_autopoll)
+void init_io(bool en_autopoll, bool led_on)
 {
     // configure the latching / clock pins
     // all outputs.
@@ -160,7 +154,7 @@ void init_io(bool en_autopoll)
     autopoll_enabled = en_autopoll;
 
     // init states
-    preform_poll = false;
+    perform_poll = false;
 
     // inputs are active low on this system.
     current_button_state.raw = UINT32_MAX;
@@ -173,12 +167,10 @@ void init_io(bool en_autopoll)
     current_sensor_num = 0;
     set_sensor_mux();
 
-    // turn on the LED to indicate firmware has loaded.
+    // Set the initial LED state before the protocol takes over the lamps.
     piuio_output_state_t temp_lamp;
     temp_lamp.raw = 0;
-#ifndef FUSION_MULTI
-    temp_lamp.lamp_neons.lamp_led = true;
-#endif
+    temp_lamp.lamp_neons.lamp_led = led_on;
 
     // mux and push in case autopoll isn't running.
     mux_lamp_state(&temp_lamp, false);
@@ -290,11 +282,11 @@ void io_task(void)
 {
     if (autopoll_enabled)
     {
-        if (preform_poll)
+        if (perform_poll)
         {
             create_exchange();
 
-            preform_poll = false;
+            perform_poll = false;
         }
     }
 }

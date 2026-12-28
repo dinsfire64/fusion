@@ -1,18 +1,18 @@
-#include <fx2regs.h>
 #include <fx2debug.h>
 #include <fx2ints.h>
-#include <fx2usb.h>
 #include <fx2lib.h>
+#include <fx2regs.h>
+#include <fx2usb.h>
 #include <fx2usbmassstor.h>
 
-#include <stdio.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "hid.h"
 #include "io.h"
-#include "piuio.h"
 #include "keyboard.h"
+#include "piuio.h"
 
 volatile bool pending_ep1_in;
 
@@ -171,7 +171,7 @@ int main(void)
     EA = 0;
 
     // sets up all of our pins and timer.
-    init_io(true);
+    init_io(true, true);
 
     // Enable interrupts
     EA = 1;

@@ -54,10 +54,10 @@ both buttons before switching again.
 
 While USB is disconnected at startup and during each mode change, the onboard
 LED blinks once for PIUIO, twice for LXIO, three times for gamepad, or four
-times for keyboard. One P1 corner panel stays lit throughout the blink sequence:
-upper left for PIUIO, upper right for LXIO, lower left for gamepad, and lower
-right for keyboard. The center panel remains off. The selected panel stays lit
-throughout the two-second disconnect period, including while the LED is off.
+times for keyboard. One P1 panel stays lit throughout the blink sequence:
+upper left for PIUIO, upper right for LXIO, center for gamepad, and lower left
+for keyboard. The selected panel stays lit throughout the two-second disconnect
+period, including while the LED is off.
 Normal game and reactive lighting resumes when the selected mode starts and USB
 reconnects.
 

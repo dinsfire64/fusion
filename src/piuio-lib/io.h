@@ -1,8 +1,8 @@
 #ifndef _IO_H_
 #define _IO_H_
 
-#include <stdint.h>
 #include "piuio.h"
+#include <stdint.h>
 
 #include <fx2regs.h>
 
@@ -21,7 +21,8 @@
 // used for toggling the usbhs chirp.
 _IOR(0xE6FB) CT1;
 
-void init_io(bool en_autopoll);
+// led_on selects the initial onboard LED state.
+void init_io(bool en_autopoll, bool led_on);
 
 void push_lights(piuio_output_state_t *light_state);
 piuio_input_state_t get_input_state(void);
@@ -35,8 +36,6 @@ void set_reactive_lights(void);
 extern piuio_input_state_t volatile current_button_state;
 extern piuio_input_state_t volatile all_states[PIUIO_NUM_SENSORS];
 
-#ifdef FUSION_MULTI
-extern volatile uint16_t io_half_ms_ticks;
-#endif
+extern volatile uint16_t io_2ms_ticks;
 
 #endif

@@ -3,6 +3,7 @@
 #include "io.h"
 #include "keyboard.h"
 #include "lxio.h"
+#include "mode.h"
 #include <fx2delay.h>
 #include <fx2i2c.h>
 #include <fx2ints.h>
@@ -11,12 +12,7 @@
 #include <fx2usb.h>
 #include <string.h>
 
-#define MODE_PIUIO 0
-#define MODE_LXIO 1
-#define MODE_GAMEPAD 2
-#define MODE_KEYBOARD 3
-#define MODE_COUNT 4
-#define HOLD_TICKS 2500u /* Timer 0 runs at 500 Hz. */
+#define HOLD_TICKS 2500u /* Five seconds at 500 Hz. */
 #define USB_DISCONNECT_MS 2000u
 #define MODE_BLINK_MS 200u
 #define MODE_EEPROM_CHIP 0x51
@@ -47,7 +43,9 @@ static bool read_mode_record(uint8_t *record)
     uint8_t address[2] = {MODE_EEPROM_ADDR >> 8, MODE_EEPROM_ADDR & 0xff};
     if (i2c_start((uint8_t)(MODE_EEPROM_CHIP << 1)) && i2c_write(address, 2) &&
         i2c_start((uint8_t)((MODE_EEPROM_CHIP << 1) | 1)))
+    {
         return i2c_read(record, 3);
+    }
     i2c_stop();
     return false;
 }
@@ -84,19 +82,27 @@ static void wait_with_io(uint16_t milliseconds)
     }
 }
 
-static void boot_led(bool on)
+static void show_mode_indicator(bool led_on)
 {
     piuio_lights.raw = 0;
-    piuio_lights.lamp_neons.lamp_led = on;
-    /* The four corner panels identify modes 1 through 4. */
+    piuio_lights.lamp_neons.lamp_led = led_on;
+    /* One P1 panel identifies the selected mode throughout disconnection. */
     if (mode == MODE_PIUIO)
+    {
         piuio_lights.p1_lamps.lamp_ul = true;
+    }
     else if (mode == MODE_LXIO)
+    {
         piuio_lights.p1_lamps.lamp_ur = true;
+    }
     else if (mode == MODE_GAMEPAD)
+    {
         piuio_lights.p1_lamps.lamp_cn = true;
+    }
     else
+    {
         piuio_lights.p1_lamps.lamp_ll = true;
+    }
     mux_lamp_state(&piuio_lights, true);
     push_lights(&piuio_lights);
 }
@@ -105,13 +111,13 @@ static void blink_disconnected_mode(void)
 {
     uint8_t flashes = mode + 1;
     uint16_t remaining = USB_DISCONNECT_MS - MODE_BLINK_MS;
-    boot_led(false);
+    show_mode_indicator(false);
     wait_with_io(MODE_BLINK_MS);
     while (flashes--)
     {
-        boot_led(true);
+        show_mode_indicator(true);
         wait_with_io(MODE_BLINK_MS);
-        boot_led(false);
+        show_mode_indicator(false);
         wait_with_io(MODE_BLINK_MS);
         remaining -= 2u * MODE_BLINK_MS;
     }
@@ -124,7 +130,9 @@ static uint8_t load_mode(void)
     uint8_t record[3];
     if (read_mode_record(record) && record[0] == MODE_MAGIC && record[1] < MODE_COUNT &&
         record[2] == (uint8_t)~record[1])
+    {
         return record[1];
+    }
     return MODE_PIUIO;
 }
 
@@ -159,28 +167,40 @@ static void reset_mode_toggles(void)
     {
         reset_endpoint_toggle(0x81);
         if (mode == MODE_LXIO)
+        {
             reset_endpoint_toggle(2);
+        }
         else if (mode == MODE_GAMEPAD)
+        {
             reset_endpoint_toggle(1);
+        }
     }
 }
 
 bool handle_usb_set_configuration(uint8_t value)
 {
     if (value > 1)
+    {
         return false;
+    }
     usb_config_value = value;
     if (value == 1)
+    {
         reset_mode_toggles();
+    }
     return true;
 }
 
 bool handle_usb_set_interface(uint8_t interface, uint8_t alternate)
 {
     if (alternate != 0)
+    {
         return false;
+    }
     if (interface != 0)
+    {
         return false;
+    }
     reset_mode_toggles();
     return true;
 }
@@ -190,9 +210,13 @@ void handle_usb_setup(__xdata struct usb_req_setup *req)
     if (mode == MODE_PIUIO)
     {
         if (pending_setup)
+        {
             STALL_EP0();
+        }
         else
+        {
             pending_setup = true;
+        }
         return;
     }
     multi_get_hid_descriptor(mode, req->wValue >> 8);
@@ -206,14 +230,13 @@ void isr_IBN(void) __interrupt
     IBNIRQ = (mode == MODE_PIUIO) ? _IBNI_EP6 : _IBNI_EP1;
 }
 
-#define ARM_EP2()                                                                                                      \
-    do                                                                                                                 \
-    {                                                                                                                  \
-        SYNCDELAY;                                                                                                     \
-        OUTPKTEND = _SKIP | 2;                                                                                         \
-        SYNCDELAY;                                                                                                     \
-        OUTPKTEND = _SKIP | 2;                                                                                         \
-    } while (0)
+static void arm_ep2(void)
+{
+    SYNCDELAY;
+    OUTPKTEND = _SKIP | 2;
+    SYNCDELAY;
+    OUTPKTEND = _SKIP | 2;
+}
 
 static void configure_mode(void)
 {
@@ -242,7 +265,7 @@ static void configure_mode(void)
         IBNIE = _IBNI_EP6;
         SYNCDELAY;
         FIFORESET = _NAKALL | 2;
-        ARM_EP2();
+        arm_ep2();
         SYNCDELAY;
         FIFORESET = _NAKALL | 6;
     }
@@ -253,7 +276,7 @@ static void configure_mode(void)
         IBNIE = _IBNI_EP1;
         SYNCDELAY;
         FIFORESET = _NAKALL | 2;
-        ARM_EP2();
+        arm_ep2();
         SYNCDELAY;
         FIFORESET = _NAKALL | 1;
         lxio_init();
@@ -262,7 +285,9 @@ static void configure_mode(void)
     {
         EP1INCFG = _VALID | _TYPE0 | _TYPE1;
         if (mode == MODE_GAMEPAD)
+        {
             EP1OUTCFG = _VALID | _TYPE0 | _TYPE1;
+        }
         IBNIE = _IBNI_EP1;
         SYNCDELAY;
         FIFORESET = _NAKALL | 1;
@@ -275,7 +300,9 @@ static void configure_mode(void)
             gamepad_init();
         }
         else
+        {
             keyboard_init();
+        }
     }
     SYNCDELAY;
     FIFORESET = 0;
@@ -283,29 +310,36 @@ static void configure_mode(void)
     usb_config_value = 0;
     usb_remote_wakeup = false;
     if (mode == MODE_LXIO)
+    {
         CT1 |= 0x02;
+    }
     else
+    {
         CT1 &= (uint8_t)~0x02;
+    }
     /* Restore normal lamp control after the startup/switch flash sequence. */
     piuio_lights.raw = 0;
     if (mode == MODE_PIUIO)
+    {
         piuio_lights.lamp_neons.lamp_led = true;
+    }
     mux_lamp_state(&piuio_lights, false);
 }
 
-#define SETUP_EP0_OUT_BUF()                                                                                            \
-    do                                                                                                                 \
-    {                                                                                                                  \
-        SUDPTRCTL = _SDPAUTO;                                                                                          \
-        EP0BCH = 0;                                                                                                    \
-        EP0BCL = 0;                                                                                                    \
-    } while (0)
+static void setup_ep0_out_buffer(void)
+{
+    SUDPTRCTL = _SDPAUTO;
+    EP0BCH = 0;
+    EP0BCL = 0;
+}
 
 static void piuio_task(void)
 {
     __xdata struct usb_req_setup *req;
     if (!pending_setup)
+    {
         return;
+    }
     req = (__xdata struct usb_req_setup *)SETUPDAT;
     if (req->bRequest != PIUIO_MSG_REQ || req->wLength < 4 || req->wLength > 8)
     {
@@ -316,7 +350,7 @@ static void piuio_task(void)
     if ((req->bmRequestType & USB_DIR_MASK) == USB_DIR_OUT)
     {
         pending_setup = false;
-        SETUP_EP0_OUT_BUF();
+        setup_ep0_out_buffer();
         while (EP0CS & _BUSY)
             ;
         memcpy(&piuio_lights.buff[0], &EP0BUF[0], 4);
@@ -369,7 +403,9 @@ static void protocol_task(void)
         if (!(EP1OUTCS & _EMPTY))
         {
             if (EP1OUTBC == HID_LIGHTS_REPORT_SIZE)
+            {
                 gamepad_parsereport();
+            }
             EP1OUTBC = 0;
         }
         if (pending_ep1_in && gamepad_genreport())
@@ -390,7 +426,7 @@ static void mode_button_task(void)
     bool both = !current_button_state.cabinet1.btn_TEST && !current_button_state.cabinet1.btn_SERVICE;
     uint16_t now;
     EA = 0;
-    now = io_half_ms_ticks;
+    now = io_2ms_ticks;
     EA = 1;
     if (!both)
     {
@@ -409,7 +445,9 @@ static void mode_button_task(void)
         USBCS |= _DISCON;
         mode++;
         if (mode >= MODE_COUNT)
+        {
             mode = MODE_PIUIO;
+        }
         blink_disconnected_mode();
         configure_mode();
         save_mode();
@@ -424,7 +462,7 @@ int main(void)
     USBCS |= _DISCON;
     mode = load_mode();
     EA = 0;
-    init_io(true);
+    init_io(true, false);
     blink_disconnected_mode();
     configure_mode();
     EA = 1;

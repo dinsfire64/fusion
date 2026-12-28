@@ -22,7 +22,9 @@ void usb_init(bool disconnect)
 
     // Take EP0 under firmware control.
     if (!(USBCS & _RENUM))
+    {
         USBCS |= _RENUM;
+    }
 
     // If requested, disconnect and wait for the host to discover that.
     if (disconnect)
@@ -66,7 +68,6 @@ __xdata volatile uint8_t *EPnCS_for_n(uint8_t n)
 void isr_SUDAV(void) __interrupt
 {
     __xdata struct usb_req_setup *req = (__xdata struct usb_req_setup *)SETUPDAT;
-    bool handled = false;
 
     // The sdcc prologue/epilogue only save/restore DPH0/DPL0, but if DPS is 1, then we would
     // in fact modify DPH1/DPL1 when loading dptr with mov dptr.

@@ -7,12 +7,18 @@ DATE := $(shell date '+%Y%m%d-%H%M%S')
 
 #this order is the dependency order.
 SUBDIRS = lib/libfx2/firmware/library src/piuio-lib $(PIUIO_DIR) $(LXIO_DIR) $(GAMEPAD_DIR) $(KEYBOARD_DIR) src/multi
+FORMAT_SOURCES = $(wildcard src/*/*.c) src/multi/mode.h src/piuio-lib/io.h
 
 all:
 	@set -e; for dir in $(SUBDIRS); do $(MAKE) -C $${dir} all; done
 
 clean:
 	@set -e; for dir in $(SUBDIRS); do $(MAKE) -C $${dir} clean; done
+
+format:
+	clang-format -i $(FORMAT_SOURCES)
+
+.PHONY: format
 
 #required for communicating with the fx2 bootloader.
 install-flasher:

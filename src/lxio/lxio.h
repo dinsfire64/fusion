@@ -1,9 +1,9 @@
 #ifndef _LXIO_H_
 #define _LXIO_H_
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
-#include <stdbool.h>
 
 // turn on to enable high speed (unneeded in this application)
 #define LXIO_USE_USBHS false
@@ -23,38 +23,37 @@
 
 // HID report
 
-static const __code uint8_t HID_LXIO_Report[] =
-    {
+static const __code uint8_t HID_LXIO_Report[] = {
 #if !DEBUG_GENERIC_HID
-        0x06, 0x00, 0xFF, // Usage Page (Vendor Defined 0xFF00)
-        0x09, 0x01,       // Usage (0x01)
-        0xA1, 0x01,       // Collection (Application)
-        0x09, 0x02,       //   Usage (0x02)
-        0x15, 0x00,       //   Logical Minimum (0)
-        0x25, 0xFF,       //   Logical Maximum (-1)
-        0x75, 0x08,       //   Report Size (8)
-        0x95, 0x10,       //   Report Count (16)
-        0x81, 0x02,       //   Input (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position)
-        0x09, 0x03,       //   Usage (0x03)
-        0x15, 0x00,       //   Logical Minimum (0)
-        0x25, 0xFF,       //   Logical Maximum (-1)
-        0x75, 0x08,       //   Report Size (8)
-        0x95, 0x10,       //   Report Count (16)
-        0x91, 0x02,       //   Output (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position,Non-volatile)
-        0xC0,             // End Collection
+    0x06, 0x00, 0xFF, // Usage Page (Vendor Defined 0xFF00)
+    0x09, 0x01,       // Usage (0x01)
+    0xA1, 0x01,       // Collection (Application)
+    0x09, 0x02,       //   Usage (0x02)
+    0x15, 0x00,       //   Logical Minimum (0)
+    0x25, 0xFF,       //   Logical Maximum (-1)
+    0x75, 0x08,       //   Report Size (8)
+    0x95, 0x10,       //   Report Count (16)
+    0x81, 0x02,       //   Input (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position)
+    0x09, 0x03,       //   Usage (0x03)
+    0x15, 0x00,       //   Logical Minimum (0)
+    0x25, 0xFF,       //   Logical Maximum (-1)
+    0x75, 0x08,       //   Report Size (8)
+    0x95, 0x10,       //   Report Count (16)
+    0x91, 0x02,       //   Output (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position,Non-volatile)
+    0xC0,             // End Collection
 #else
-        0x05, 0x01, // Usage Page (Generic Desktop Ctrls)
-        0x09, 0x05, // Usage (Game Pad)
-        0xA1, 0x01, // Collection (Application)
-        0x05, 0x09, //   Usage Page (Button)
-        0x19, 0x01, //   Usage Minimum (0x01)
-        0x29, 0x80, //   Usage Maximum (0x80)
-        0x15, 0x00, //   Logical Minimum (0)
-        0x25, 0x01, //   Logical Maximum (1)
-        0x95, 0x80, //   Report Count (-128)
-        0x75, 0x01, //   Report Size (1)
-        0x81, 0x02, //   Input (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position)
-        0xC0,       // End Collection
+    0x05, 0x01, // Usage Page (Generic Desktop Ctrls)
+    0x09, 0x05, // Usage (Game Pad)
+    0xA1, 0x01, // Collection (Application)
+    0x05, 0x09, //   Usage Page (Button)
+    0x19, 0x01, //   Usage Minimum (0x01)
+    0x29, 0x80, //   Usage Maximum (0x80)
+    0x15, 0x00, //   Logical Minimum (0)
+    0x25, 0x01, //   Logical Maximum (1)
+    0x95, 0x80, //   Report Count (-128)
+    0x75, 0x01, //   Report Size (1)
+    0x81, 0x02, //   Input (Data,Var,Abs,No Wrap,Linear,Preferred State,No Null Position)
+    0xC0,       // End Collection
 #endif
 };
 
@@ -64,8 +63,7 @@ static const __code uint8_t HID_LXIO_Report[] =
  * ------------------------------------------------
  */
 
-typedef union
-{
+typedef union {
     struct
     {
         bool btn_UL_U : 1;
@@ -80,8 +78,7 @@ typedef union
     uint8_t raw;
 } lxio_player_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         bool pad0 : 1;
@@ -96,8 +93,7 @@ typedef union
     uint8_t raw;
 } lxio_cabinet_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         bool btn_MENU_UL : 1;
@@ -112,8 +108,7 @@ typedef union
     uint8_t raw;
 } lxio_menu_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         lxio_player_byte_t p1_sensor0;
@@ -146,8 +141,7 @@ typedef union
  * ----------------------------------------------
  */
 
-typedef union
-{
+typedef union {
     struct
     {
         bool lamp_maq_lr : 1;
@@ -163,8 +157,7 @@ typedef union
     uint8_t raw;
 } lxio_cabinet_light_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         bool pad0 : 1;
@@ -179,8 +172,7 @@ typedef union
     uint8_t raw;
 } lxio_neon_light_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         uint8_t mux_setting : 2;
@@ -197,8 +189,7 @@ typedef union
     uint8_t raw;
 } lxio_player_light_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         bool menu_ul : 1;
@@ -213,8 +204,7 @@ typedef union
     uint8_t raw;
 } lxio_menu_light_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         lxio_player_light_byte_t p1_lamps;

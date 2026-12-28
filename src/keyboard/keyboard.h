@@ -1,9 +1,9 @@
 #ifndef _KEYBOARD_H_
 #define _KEYBOARD_H_
 
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
-#include <stdbool.h>
 
 #define KEYBOARD_VID 0x0547
 #define KEYBOARD_PID 0x4B1D
@@ -19,28 +19,27 @@
 #define HID_KEYBOARD_EPINADDR (USB_DIR_IN | 1)
 
 // HID report for keyboard
-const static __code uint8_t HID_Keyboard_Report[] =
-    {
+const static __code uint8_t HID_Keyboard_Report[] = {
 
-        0x05, 0x01, // Usage Page (Generic Desktop)
-        0x09, 0x06, // Usage (Keyboard)
-        0xA1, 0x01, // Collection (Application)
+    0x05, 0x01, // Usage Page (Generic Desktop)
+    0x09, 0x06, // Usage (Keyboard)
+    0xA1, 0x01, // Collection (Application)
 
-        0x85, KEYBOARD_REPORTID, //   Report ID (KEYBOARD_REPORTID)
+    0x85, KEYBOARD_REPORTID, //   Report ID (KEYBOARD_REPORTID)
 
-        0x05, 0x07, //   Usage Page (Keyboard/Keypad)
-        0x19, 0x00, //   Usage Minimum (0)
-        0x29, 0xFF, //   Usage Maximum (255)
+    0x05, 0x07, //   Usage Page (Keyboard/Keypad)
+    0x19, 0x00, //   Usage Minimum (0)
+    0x29, 0xFF, //   Usage Maximum (255)
 
-        0x15, 0x00, //   Logical Minimum (0)
-        0x25, 0xFF, //   Logical Maximum (255)
+    0x15, 0x00, //   Logical Minimum (0)
+    0x25, 0xFF, //   Logical Maximum (255)
 
-        0x75, 0x08,                 //   Report Size (8 bits)
-        0x95, HID_KEYBOARD_NUMKEYS, //   Report Count (HID_KEYBOARD_NUMKEYS fields) — HID_KEYBOARD_NUMKEYS-key rollover
+    0x75, 0x08,                 //   Report Size (8 bits)
+    0x95, HID_KEYBOARD_NUMKEYS, //   Report Count (HID_KEYBOARD_NUMKEYS fields) — HID_KEYBOARD_NUMKEYS-key rollover
 
-        0x81, 0x00, //   Input (Data, Array, Absolute)
+    0x81, 0x00, //   Input (Data, Array, Absolute)
 
-        0xC0 // End Collection
+    0xC0 // End Collection
 };
 
 // scan codes

@@ -24,7 +24,6 @@ struct usb_hid_descriptor
     uint16_t wDescriptorLength;
 };
 
-typedef __code const struct usb_hid_descriptor
-    usb_hid_descriptor_c;
+typedef __code const struct usb_hid_descriptor usb_hid_descriptor_c;
 
 #endif

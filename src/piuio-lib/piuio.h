@@ -1,8 +1,8 @@
 #ifndef _PIUIO_H_
 #define _PIUIO_H_
 
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 #define PIUIO_VID 0x0547
 #define PIUIO_PID 0x1002
@@ -23,8 +23,7 @@
 // since they share the same device.
 // pump never used select/menu buttons on the piuio,
 // they were on a different usb device.
-typedef union
-{
+typedef union {
     struct
     {
         bool btn_UL_U : 1;
@@ -39,8 +38,7 @@ typedef union
     uint8_t raw;
 } piuio_player_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         bool pad0 : 1;
@@ -55,8 +53,7 @@ typedef union
     uint8_t raw;
 } piuio_cabinet_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         piuio_player_byte_t player1;
@@ -74,8 +71,7 @@ typedef union
  * ----------------------------------------------
  */
 
-typedef union
-{
+typedef union {
     struct
     {
         bool lamp_maq_lr : 1;
@@ -90,8 +86,7 @@ typedef union
     uint8_t raw;
 } piuio_cabinet_light_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         bool pad0 : 1;
@@ -106,8 +101,7 @@ typedef union
     uint8_t raw;
 } piuio_neon_light_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         uint8_t mux_setting : 2;
@@ -124,8 +118,7 @@ typedef union
     uint8_t raw;
 } piuio_player_light_byte_t;
 
-typedef union
-{
+typedef union {
     struct
     {
         piuio_player_light_byte_t p1_lamps;

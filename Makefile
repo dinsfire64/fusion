@@ -6,7 +6,7 @@ KEYBOARD_DIR = src/keyboard
 DATE := $(shell date '+%Y%m%d-%H%M%S')
 
 #this order is the dependency order.
-SUBDIRS = lib/libfx2/firmware/library src/piuio-lib $(PIUIO_DIR) $(LXIO_DIR) $(GAMEPAD_DIR) $(KEYBOARD_DIR)
+SUBDIRS = lib/libfx2/firmware/library src/piuio-lib $(PIUIO_DIR) $(LXIO_DIR) $(GAMEPAD_DIR) $(KEYBOARD_DIR) src/multi
 
 all:
 	@set -e; for dir in $(SUBDIRS); do $(MAKE) -C $${dir} all; done
@@ -51,5 +51,11 @@ release: all
 	cp $(LXIO_DIR)/*.ihex build; \
 	cp $(GAMEPAD_DIR)/*.ihex build; \
 	cp $(KEYBOARD_DIR)/*.ihex build; \
+	cp src/multi/multi.ihex build; \
 	cp tools/flasher/flash.py build/flash; \
 	zip -r fusion-rel-$(DATE).zip build/*
+load-multi: all
+	$(MAKE) -C src/multi load
+
+flash-multi: all
+	$(MAKE) -C src/multi flash

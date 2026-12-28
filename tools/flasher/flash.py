@@ -8,7 +8,8 @@ import usb1
 import os.path
 import argparse
 
-from fx2 import FX2Device, FX2DeviceError
+from fx2 import FX2Config, FX2Device, FX2DeviceError
+from fx2.format import input_data
 
 ENVIRON_VAR_BACKUP = "BACKUP_LOCATION"
 STOCK_BACKUP_FILENAME = "stock_piuio.ihex"
@@ -67,8 +68,53 @@ def backup_eeprom_to_file(filename):
 
 
 def flash_file(vid, pid, filename):
+    with open(filename, "rb") as firmware_file:
+        firmware = input_data(firmware_file)
+
+    config = FX2Config(vid, pid)
+    for address, chunk in firmware:
+        config.append(address, chunk)
+    image_size = len(config.encode())
+    # Multi also reserves bytes at 0x1ff0 for its saved mode.
+    required_size = max(image_size, 0x2000 if "multi" in os.path.basename(filename).lower() else 0)
+
+    device = FX2Device()
+    try:
+        capacity = probe_eeprom_capacity(device)
+    finally:
+        device.usb.close()
+        device.usb_context.close()
+
+    if capacity is not None and required_size > capacity:
+        raise SystemExit(
+            "Refusing to flash: {} needs at least {} bytes of EEPROM, "
+            "but the installed EEPROM appears to be {} bytes. "
+            "A larger image would wrap and overwrite its boot header."
+            .format(filename, required_size, capacity)
+        )
+
+    print("Boot image: {} bytes; EEPROM capacity: {}".format(
+        image_size, capacity if capacity is not None else "at least 32768 bytes"))
     print("Flashing {}...".format(filename))
     call_tool("program -V {} -P {} -f {}".format(hex(vid), hex(pid), filename))
+
+
+def probe_eeprom_capacity(device):
+    """Find the first two-byte EEPROM address that aliases address zero.
+
+    Identical contents at two different addresses can cause a conservative
+    false positive; that is safer than corrupting a smaller boot EEPROM.
+    """
+    first = device.read_boot_eeprom(0, 64, 2)
+    if first == bytes([0xff]) * 64:
+        raise SystemExit(
+            "EEPROM appears blank; its capacity cannot be checked safely. "
+            "Check the EEPROM chip size before flashing."
+        )
+    for boundary in (0x1000, 0x2000, 0x4000, 0x8000):
+        if device.read_boot_eeprom(boundary, 64, 2) == first:
+            return boundary
+    return None
 
 
 def ensure_bootloader():
@@ -131,9 +177,6 @@ def main(file_to_flash):
         if not os.path.exists(STOCK_FILE_LOC):
             print("No backup exists, taking...")
             backup_eeprom_to_file(STOCK_FILE_LOC)
-
-    # check for a valid flashing file
-    target_filename = sys.argv[1]
 
     ensure_bootloader()
     flash_file(stock_piuio_dev.vid, stock_piuio_dev.pid, file_to_flash)

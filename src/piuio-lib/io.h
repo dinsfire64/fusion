@@ -35,4 +35,8 @@ void set_reactive_lights(void);
 extern piuio_input_state_t volatile current_button_state;
 extern piuio_input_state_t volatile all_states[PIUIO_NUM_SENSORS];
 
+#ifdef FUSION_MULTI
+extern volatile uint16_t io_half_ms_ticks;
+#endif
+
 #endif

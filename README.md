@@ -46,6 +46,27 @@ git submodule update --init --recursive
 make -j$(nproc) all
 ```
 
+## Multi mode firmware
+
+`src/multi/multi.ihex` contains PIUIO, LXIO, gamepad, and keyboard modes. Hold
+TEST and SERVICE together for five seconds to advance to the next mode; release
+both buttons before switching again.
+
+While USB is disconnected at startup and during each mode change, the onboard
+LED blinks once for PIUIO, twice for LXIO, three times for gamepad, or four
+times for keyboard. One P1 corner panel stays lit throughout the blink sequence:
+upper left for PIUIO, upper right for LXIO, lower left for gamepad, and lower
+right for keyboard. The center panel remains off. The selected panel stays lit
+throughout the two-second disconnect period, including while the LED is off.
+Normal game and reactive lighting resumes when the selected mode starts and USB
+reconnects.
+
+The selected mode is saved in three bytes of the boot EEPROM at address `0x1ff0`
+and restored at power up. The `multi.ihex` build fills gaps in the linked image
+to reduce EEPROM boot-record overhead, then checks that the encoded image ends
+before the saved-mode address. The firmware fits an 8 KiB EEPROM and 8 KiB of
+program RAM. The flasher checks EEPROM capacity before writing.
+
 # Testing:
 For testing purposes you can load the firmware into work ram of the fx2 using `make load` in the individual projects and test using the tools provided in the directory. This will not flash the firmware onto the eeprom of the device permanently. Do to do so use the flasher in the tools directory or the `flash` target in the makefile.
 

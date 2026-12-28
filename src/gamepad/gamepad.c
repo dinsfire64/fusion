@@ -10,7 +10,7 @@
 // keeps track of the last state sent to the CPU.
 uint8_t prev_gamepad_tocpu[HID_GAMEPAD_REPORT_SIZE];
 
-piuio_output_state_t outgoing_piuio_lights;
+static piuio_output_state_t outgoing_piuio_lights;
 
 void gamepad_init(void)
 {

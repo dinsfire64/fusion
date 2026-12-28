@@ -4,7 +4,7 @@
 lxio_output_state_t volatile lxio_togame;
 lxio_input_state_t volatile lxio_fromgame;
 
-piuio_output_state_t volatile outgoing_piuio_lights;
+static piuio_output_state_t volatile outgoing_piuio_lights;
 
 void lxio_init(void)
 {

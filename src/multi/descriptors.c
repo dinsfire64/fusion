@@ -44,7 +44,7 @@ static const __code char light_names[TOTAL_LIGHTS][8] = {
     "neon",    "mar ul",  "mar ur",  "mar ll",  "mar lr", // Cabinet
     "coin",    "led"};
 
-/* EP0 data pointers must be word aligned. */
+// EP0 data pointers must be word aligned.
 static __xdata uint8_t reply[sizeof(HID_Gamepad_Report) + 1];
 
 static __xdata uint8_t *reply_data(void)

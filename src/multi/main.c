@@ -12,9 +12,11 @@
 #include <fx2usb.h>
 #include <string.h>
 
-#define HOLD_TICKS 2500u /* Five seconds at 500 Hz. */
+// The IO timer advances at 500 Hz, so 2500 ticks is five seconds.
+#define HOLD_TICKS 2500u
 #define USB_DISCONNECT_MS 2000u
 #define MODE_BLINK_MS 200u
+#define CT1_NO_HS_CHIRP 0x02
 
 static uint8_t mode;
 static volatile __bit pending_setup;
@@ -28,11 +30,12 @@ static piuio_input_state_t piuio_reply;
 
 uint8_t __sdcc_external_startup(void)
 {
-    _XPAGE = 0xe0; /* Medium-model data lives in the FX2 scratch RAM. */
+    // Medium model XDATA uses the FX2 scratch RAM at 0xe000.
+    _XPAGE = 0xe0;
     return 0;
 }
 
-/* The output latches need regular refreshes, including while USB is offline. */
+// The output latches need regular refreshes, including while USB is offline.
 static void wait_with_io(uint16_t milliseconds)
 {
     while (milliseconds--)
@@ -46,7 +49,7 @@ static void show_mode_indicator(bool led_on)
 {
     piuio_lights.raw = 0;
     piuio_lights.lamp_neons.lamp_led = led_on;
-    /* One P1 panel identifies the selected mode throughout disconnection. */
+    // One P1 panel identifies the selected mode throughout disconnection.
     if (mode == MODE_PIUIO)
     {
         piuio_lights.p1_lamps.lamp_ul = true;
@@ -179,7 +182,7 @@ static void arm_ep2(void)
 
 static void configure_mode(void)
 {
-    /* Reconfigure while USB is disconnected, then reset all FIFO state. */
+    // Reconfigure while USB is disconnected, then reset all FIFO state.
     SYNCDELAY;
     FIFORESET = _NAKALL;
     EP1INCFG &= ~_VALID;
@@ -248,19 +251,21 @@ static void configure_mode(void)
     NAKIE = _IBN;
     usb_config_value = 0;
     usb_remote_wakeup = false;
+    // CT1 bit 1 suppresses the high speed handshake chirp, forcing full speed.
+    // Only LXIO uses this option; clear it for the other modes when switching.
 #if !LXIO_USE_USBHS
     if (mode == MODE_LXIO)
     {
-        CT1 |= 0x02;
+        CT1 |= CT1_NO_HS_CHIRP;
     }
     else
     {
-        CT1 &= (uint8_t)~0x02;
+        CT1 &= (uint8_t)~CT1_NO_HS_CHIRP;
     }
 #else
-    CT1 &= (uint8_t)~0x02;
+    CT1 &= (uint8_t)~CT1_NO_HS_CHIRP;
 #endif
-    /* Restore normal lamp control after the startup/switch flash sequence. */
+    // Restore normal lamp control after the startup/switch flash sequence.
     piuio_lights.raw = 0;
     if (mode == MODE_PIUIO)
     {

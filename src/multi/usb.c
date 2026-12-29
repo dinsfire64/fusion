@@ -1,5 +1,5 @@
-/* Local libfx2 USB core for multi. The generic descriptor toggle walker is
- * omitted because this target resets its fixed endpoint set directly. */
+// Local libfx2 USB core for multi. The generic descriptor toggle walker is
+// omitted because this target resets its fixed endpoint set directly.
 #include <fx2delay.h>
 #include <fx2ints.h>
 #include <fx2lib.h>

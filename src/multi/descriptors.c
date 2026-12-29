@@ -1,11 +1,12 @@
+#include "descriptors.h"
 #include "gamepad.h"
 #include "hid.h"
 #include "keyboard.h"
 #include "lxio.h"
 #include "mode.h"
-#include <fx2usb.h>
-#include <string.h>
+#include "piuio.h"
 
+// Byte arrays keep the four descriptor sets small enough for FX2 program RAM.
 #define LE16(v) ((v) & 0xff), (((v) >> 8) & 0xff)
 #define DEVICE(usb, vid, pid, revision) 18, 1, LE16(usb), 0, 0, 0, 64, LE16(vid), LE16(pid), LE16(revision), 1, 2, 0, 1
 #define CONFIG_HEADER(size) 9, 2, LE16(size), 1, 1, 0, 0xa0, 50
@@ -13,10 +14,10 @@
 #define HID_HEADER(size) 9, 0x21, 0x11, 0x01, 0, 1, 0x22, LE16(size)
 #define ENDPOINT(addr, attributes, size, interval) 7, 5, addr, attributes, LE16(size), interval
 
-static const __code uint8_t piuio_device[] = {DEVICE(0x0200, 0x0547, 0x1002, 0)};
-static const __code uint8_t lxio_device[] = {DEVICE(LXIO_USB_VERSION, 0x0d2f, 0x1020, 2)};
-static const __code uint8_t gamepad_device[] = {DEVICE(0x0110, 0x0547, 0x1337, 1)};
-static const __code uint8_t keyboard_device[] = {DEVICE(0x0110, 0x0547, 0x4b1d, 1)};
+static const __code uint8_t piuio_device[] = {DEVICE(0x0200, PIUIO_VID, PIUIO_PID, 0)};
+static const __code uint8_t lxio_device[] = {DEVICE(LXIO_USB_VERSION, LXIO_VID, LXIO_PID_V1, 2)};
+static const __code uint8_t gamepad_device[] = {DEVICE(0x0110, GAMEPAD_VID, GAMEPAD_PID, 1)};
+static const __code uint8_t keyboard_device[] = {DEVICE(0x0110, KEYBOARD_VID, KEYBOARD_PID, 1)};
 
 static const __code uint8_t piuio_config[] = {CONFIG_HEADER(32), INTERFACE(2, 0xff, 0), ENDPOINT(0x02, 0x02, 512, 0),
                                               ENDPOINT(0x86, 0x02, 512, 0)};
@@ -37,26 +38,11 @@ static const __code char product_piuio[] = "fusion-piuio";
 static const __code char product_lxio[] = "fusion-lxio";
 static const __code char product_gamepad[] = "fusion-gamepad";
 static const __code char product_keyboard[] = "fusion-keyboard";
-static const __code char light_0[] = "p1 ul-u";
-static const __code char light_1[] = "p1 ur-d";
-static const __code char light_2[] = "p1 cn-l";
-static const __code char light_3[] = "p1 ll-r";
-static const __code char light_4[] = "p1 lr";
-static const __code char light_5[] = "p2 ul-u";
-static const __code char light_6[] = "p2 ur-d";
-static const __code char light_7[] = "p2 cn-l";
-static const __code char light_8[] = "p2 ll-r";
-static const __code char light_9[] = "p2 lr";
-static const __code char light_10[] = "neon";
-static const __code char light_11[] = "mar ul";
-static const __code char light_12[] = "mar ur";
-static const __code char light_13[] = "mar ll";
-static const __code char light_14[] = "mar lr";
-static const __code char light_15[] = "coin";
-static const __code char light_16[] = "led";
-static const __code char *const __code light_names[] = {light_0,  light_1,  light_2,  light_3,  light_4,  light_5,
-                                                        light_6,  light_7,  light_8,  light_9,  light_10, light_11,
-                                                        light_12, light_13, light_14, light_15, light_16};
+static const __code char light_names[TOTAL_LIGHTS][8] = {
+    "p1 ul-u", "p1 ur-d", "p1 cn-l", "p1 ll-r", "p1 lr",  // Player 1
+    "p2 ul-u", "p2 ur-d", "p2 cn-l", "p2 ll-r", "p2 lr",  // Player 2
+    "neon",    "mar ul",  "mar ur",  "mar ll",  "mar lr", // Cabinet
+    "coin",    "led"};
 
 /* EP0 data pointers must be word aligned. */
 static __xdata uint8_t reply[sizeof(HID_Gamepad_Report) + 1];
@@ -70,6 +56,7 @@ static void send_code(const __code uint8_t *source, uint8_t length)
 {
     __xdata uint8_t *buffer = reply_data();
     uint8_t i;
+    // The USB setup pointer needs a word-aligned XDATA source.
     for (i = 0; i < length; i++)
     {
         buffer[i] = source[i];

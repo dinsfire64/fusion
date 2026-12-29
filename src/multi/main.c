@@ -1,3 +1,4 @@
+#include "descriptors.h"
 #include "gamepad.h"
 #include "hid.h"
 #include "io.h"
@@ -5,7 +6,6 @@
 #include "lxio.h"
 #include "mode.h"
 #include <fx2delay.h>
-#include <fx2i2c.h>
 #include <fx2ints.h>
 #include <fx2lib.h>
 #include <fx2regs.h>
@@ -15,12 +15,6 @@
 #define HOLD_TICKS 2500u /* Five seconds at 500 Hz. */
 #define USB_DISCONNECT_MS 2000u
 #define MODE_BLINK_MS 200u
-#define MODE_EEPROM_CHIP 0x51
-#define MODE_EEPROM_ADDR 0x1ff0u /* Reserved in an 8 KiB boot EEPROM. */
-#define MODE_MAGIC 0xa7
-
-extern void multi_get_descriptor(uint8_t mode, enum usb_descriptor type, uint8_t index);
-extern void multi_get_hid_descriptor(uint8_t mode, uint8_t type);
 
 static uint8_t mode;
 static volatile __bit pending_setup;
@@ -36,40 +30,6 @@ uint8_t __sdcc_external_startup(void)
 {
     _XPAGE = 0xe0; /* Medium-model data lives in the FX2 scratch RAM. */
     return 0;
-}
-
-static bool read_mode_record(uint8_t *record)
-{
-    uint8_t address[2] = {MODE_EEPROM_ADDR >> 8, MODE_EEPROM_ADDR & 0xff};
-    if (i2c_start((uint8_t)(MODE_EEPROM_CHIP << 1)) && i2c_write(address, 2) &&
-        i2c_start((uint8_t)((MODE_EEPROM_CHIP << 1) | 1)))
-    {
-        return i2c_read(record, 3);
-    }
-    i2c_stop();
-    return false;
-}
-
-static bool write_mode_record(uint8_t *record)
-{
-    uint8_t bytes[5] = {MODE_EEPROM_ADDR >> 8, MODE_EEPROM_ADDR & 0xff, record[0], record[1], record[2]};
-    uint8_t attempt;
-    if (!i2c_start((uint8_t)(MODE_EEPROM_CHIP << 1)) || !i2c_write(bytes, 5))
-    {
-        i2c_stop();
-        return false;
-    }
-    i2c_stop();
-    for (attempt = 0; attempt < 166; attempt++)
-    {
-        if (i2c_start((uint8_t)(MODE_EEPROM_CHIP << 1)))
-        {
-            i2c_stop();
-            return true;
-        }
-    }
-    i2c_stop();
-    return false;
 }
 
 /* The output latches need regular refreshes, including while USB is offline. */
@@ -122,27 +82,6 @@ static void blink_disconnected_mode(void)
         remaining -= 2u * MODE_BLINK_MS;
     }
     wait_with_io(remaining);
-}
-
-/* EEPROM record includes a marker and complement to reject blank or partial writes. */
-static uint8_t load_mode(void)
-{
-    uint8_t record[3];
-    if (read_mode_record(record) && record[0] == MODE_MAGIC && record[1] < MODE_COUNT &&
-        record[2] == (uint8_t)~record[1])
-    {
-        return record[1];
-    }
-    return MODE_PIUIO;
-}
-
-static void save_mode(void)
-{
-    uint8_t record[3];
-    record[0] = MODE_MAGIC;
-    record[1] = mode;
-    record[2] = (uint8_t)~mode;
-    write_mode_record(record);
 }
 
 void handle_usb_get_descriptor(enum usb_descriptor type, uint8_t index)
@@ -309,7 +248,8 @@ static void configure_mode(void)
     NAKIE = _IBN;
     usb_config_value = 0;
     usb_remote_wakeup = false;
-    if (mode == MODE_LXIO && !LXIO_USE_USBHS)
+#if !LXIO_USE_USBHS
+    if (mode == MODE_LXIO)
     {
         CT1 |= 0x02;
     }
@@ -317,6 +257,9 @@ static void configure_mode(void)
     {
         CT1 &= (uint8_t)~0x02;
     }
+#else
+    CT1 &= (uint8_t)~0x02;
+#endif
     /* Restore normal lamp control after the startup/switch flash sequence. */
     piuio_lights.raw = 0;
     if (mode == MODE_PIUIO)
@@ -371,53 +314,70 @@ static void piuio_task(void)
     }
 }
 
-static void protocol_task(void)
+static void lxio_task(void)
 {
-    if (mode == MODE_PIUIO)
+    if (!(EP2CS & _EMPTY))
     {
-        piuio_task();
+        uint16_t length = ((uint16_t)EP2BCH << 8) | EP2BCL;
+        if (length == HID_LXIO_EPSIZE)
+        {
+            memcpy(&lxio_fromgame.raw_buff[0], EP2FIFOBUF, HID_LXIO_EPSIZE);
+            lxio_parsereport();
+            lxio_response_due = true;
+        }
+        EP2BCL = 0;
     }
-    else if (mode == MODE_LXIO)
+    if (!(EP1INCS & _BUSY) && lxio_response_due)
     {
-        if (!(EP2CS & _EMPTY))
-        {
-            uint16_t length = ((uint16_t)EP2BCH << 8) | EP2BCL;
-            if (length == HID_LXIO_EPSIZE)
-            {
-                memcpy(&lxio_fromgame.raw_buff[0], EP2FIFOBUF, HID_LXIO_EPSIZE);
-                lxio_parsereport();
-                lxio_response_due = true;
-            }
-            EP2BCL = 0;
-        }
-        if (!(EP1INCS & _BUSY) && lxio_response_due)
-        {
-            lxio_genreport();
-            memcpy(&EP1INBUF[0], &lxio_togame.raw_buff[0], HID_LXIO_EPSIZE);
-            EP1INBC = HID_LXIO_EPSIZE;
-            lxio_response_due = false;
-        }
+        lxio_genreport();
+        memcpy(&EP1INBUF[0], &lxio_togame.raw_buff[0], HID_LXIO_EPSIZE);
+        EP1INBC = HID_LXIO_EPSIZE;
+        lxio_response_due = false;
     }
-    else if (mode == MODE_GAMEPAD)
+}
+
+static void gamepad_task(void)
+{
+    if (!(EP1OUTCS & _EMPTY))
     {
-        if (!(EP1OUTCS & _EMPTY))
+        if (EP1OUTBC == HID_LIGHTS_REPORT_SIZE)
         {
-            if (EP1OUTBC == HID_LIGHTS_REPORT_SIZE)
-            {
-                gamepad_parsereport();
-            }
-            EP1OUTBC = 0;
+            gamepad_parsereport();
         }
-        if (pending_ep1_in && gamepad_genreport())
-        {
-            EP1INBC = HID_GAMEPAD_REPORT_SIZE;
-            pending_ep1_in = false;
-        }
+        EP1OUTBC = 0;
     }
-    else if (pending_ep1_in && keyboard_genreport())
+    if (pending_ep1_in && gamepad_genreport())
+    {
+        EP1INBC = HID_GAMEPAD_REPORT_SIZE;
+        pending_ep1_in = false;
+    }
+}
+
+static void keyboard_task(void)
+{
+    if (pending_ep1_in && keyboard_genreport())
     {
         EP1INBC = HID_KEYBOARD_REPORT_SIZE;
         pending_ep1_in = false;
+    }
+}
+
+static void protocol_task(void)
+{
+    switch (mode)
+    {
+    case MODE_PIUIO:
+        piuio_task();
+        break;
+    case MODE_LXIO:
+        lxio_task();
+        break;
+    case MODE_GAMEPAD:
+        gamepad_task();
+        break;
+    case MODE_KEYBOARD:
+        keyboard_task();
+        break;
     }
 }
 
@@ -450,7 +410,7 @@ static void mode_button_task(void)
         }
         blink_disconnected_mode();
         configure_mode();
-        save_mode();
+        mode_save(mode);
         USBCS &= ~_DISCON;
     }
 }
@@ -460,7 +420,7 @@ int main(void)
     CPUCS = _CLKSPD1;
     REVCTL = _ENH_PKT | _DYN_OUT;
     USBCS |= _DISCON;
-    mode = load_mode();
+    mode = mode_load();
     EA = 0;
     init_io(true, false);
     blink_disconnected_mode();
